@@ -19,6 +19,8 @@ $node="$base/runtime/node.exe"
 $cli="$base/launcher.cjs"
 $vault="$HOME/.skillrelay"
 if((& $node -p "require('os').homedir()") -ne $HOME){throw 'Incorrect user directory'}
+$library=& $node $cli library|ConvertFrom-Json
+if($LASTEXITCODE -or !$library.valid -or !$library.saving -or !$library.matches -or !([IO.File]::ReadAllText($library.path).Contains('教学演示')) -or (Test-Path $vault)){throw 'Library demo failed'}
 $result=& $node $cli demo
 $result
 if($LASTEXITCODE -or $result[2] -notmatch 'Restore the previous' -or (Test-Path $vault)){throw 'Demo failed'}
@@ -40,6 +42,19 @@ $stats=& $node $cli scan|ConvertFrom-Json
 if($LASTEXITCODE -or $stats.valid -ne 1 -or $stats.synced -ne 1){throw 'Skill scan failed'}
 & $node -e "const m=require(process.argv[1]);m.saveNote('June','Hold images 07 and 12 until approved.');m.run('memory_semantic',{query:'哪两张图还在等确认？'}).then(async r=>{let h=r.hits[0];if(h.text||h.source!=='notes')throw Error('metadata');const c=await m.run('memory_context',{thread:h.thread,index:h.index});if(!JSON.stringify(c).includes('07 and 12'))throw Error('context')})" "$vault/memory.cjs"
 if($LASTEXITCODE){throw 'Memory failed'}
+$sources=@()
+foreach($alias in 'project','editor'){
+    $folder=Join-Path $HOME $alias
+    [void][IO.Directory]::CreateDirectory("$folder/image-export")
+    Copy-Item "$dir/SKILL.md" "$folder/image-export/SKILL.md"
+    $sources+=@{name=$alias;path=$folder;shareWithMcp=($alias -eq 'editor')}
+}
+$sources|ConvertTo-Json|Set-Content "$vault/sources.json" -Encoding utf8
+$stats=& $node $cli scan|ConvertFrom-Json
+if($LASTEXITCODE -or $stats.count -ne 3 -or $stats.synced -ne 1 -or $stats.valid -ne 3){throw 'Multi-source scan failed'}
+& $node -e "require(process.argv[1]).run('memory_skills',{}).then(r=>{if(!r.names.includes('editor/image-export')||r.names.includes('project/image-export'))throw Error('Sharing failed')})" "$vault/memory.cjs"
+if($LASTEXITCODE){throw 'MCP source isolation failed'}
+[IO.File]::WriteAllText("$vault/sources.json",'[]')
 Copy-Item "$PSScriptRoot/test_care.py" "$vault/care/test_care.py"
 & "$vault/care/python/python.exe" -B "$vault/care/test_care.py"
 if($LASTEXITCODE){throw 'Regression suite failed'}

@@ -197,14 +197,19 @@ async function refresh(){
 if(require.main===module&&process.argv[2]==='index')refresh().then(({stats})=>{console.log(JSON.stringify(stats));if(stats.errors)process.exitCode=1}).catch(()=>{console.error('Index unavailable');process.exitCode=1});
 
 
-function skillLibrary(name){
+function extraSkills(){
+  if(!fs.existsSync(path.join(root,'sources.json')))return {};
+  return JSON.parse(require('node:child_process').execFileSync(path.join(root,'care','python','python.exe'),
+    ['-I','-B',path.join(root,'care','sources.py')],{windowsHide:true,encoding:'utf8',maxBuffer:32*1024*1024,timeout:30000}));
+}
+function skillLibrary(name,extra=extraSkills()){
   const dir=path.join(home,'.codex','skills');
-  if(!fs.existsSync(dir))return {names:[]};
-  const names=fs.readdirSync(dir,{withFileTypes:true}).filter(d=>d.isDirectory()&&!d.isSymbolicLink()&&/^[\w-]+$/.test(d.name))
+  const names=(fs.existsSync(dir)?fs.readdirSync(dir,{withFileTypes:true}):[]).filter(d=>d.isDirectory()&&!d.isSymbolicLink()&&/^[\w-]+$/.test(d.name))
     .map(d=>d.name).filter(n=>fs.lstatSync(path.join(dir,n,'SKILL.md'),{throwIfNoEntry:false})?.isFile()&&!fs.readFileSync(path.join(dir,n,'SKILL.md'),'utf8').includes('<!-- archived:')).sort();
+  names.push(...Object.keys(extra));
   if(name===undefined)return {names};
   if(!names.includes(name))throw Error('No such personal skill');
-  const content=clean(fs.readFileSync(path.join(dir,name,'SKILL.md'),'utf8'));
+  const content=clean(Object.hasOwn(extra,name)?extra[name]:fs.readFileSync(path.join(dir,name,'SKILL.md'),'utf8'));
   return {name,instructions:content.slice(0,16000),truncated:content.length>16000};
 }
 function score(query,items){
@@ -231,8 +236,8 @@ function semantic(entries,a){
   return {scanned:hits.length,hits:result.slice(0,a.limit||5)};
 }
 function route(a){
-  const names=skillLibrary().names.slice(0,220);
-  const scores=score(a.query,names.map(n=>n+' '+skillLibrary(n).instructions.slice(0,500)));
+  const extra=extraSkills(),names=skillLibrary(undefined,extra).names.slice(0,220);
+  const scores=score(a.query,names.map(n=>n+' '+skillLibrary(n,extra).instructions.slice(0,500)));
   const skills=names.map((name,i)=>({name,score:scores[i]})).sort((a,b)=>b.score-a.score).slice(0,3);
   let suggestion=null;
   try{
@@ -246,7 +251,7 @@ const query={type:'string',maxLength:160,pattern:'\\S'};
 const tools=[
   {name:'memory_route',description:'仅在本机推荐个人技能和助手分工，不检索对话、不执行、不更换模型。',inputSchema:{type:'object',required:['query'],additionalProperties:false,properties:{query,agent:{type:'string',enum:['codex','antigravity']}}}},
   {name:'memory_semantic',description:'用户要求继续或回顾时，用中英混合语义检索。按来源均衡选取最近共 200 条，默认用户消息，仅返回定位信息。',inputSchema:{type:'object',additionalProperties:false,required:['query'],properties:{query,source:{type:'string',enum:['codex','antigravity','aionui','notes','all']},role:{type:'string',enum:['user','assistant','all']},limit:{type:'integer',minimum:1,maximum:10}}}},
-  {name:'memory_skills',description:'列出共享的个人技能。传入 name 可阅读该技能的 SKILL.md。仅作参考，不自动运行任何脚本。',inputSchema:{type:'object',additionalProperties:false,properties:{name:{type:'string',pattern:'^[a-zA-Z0-9_-]+$',maxLength:100}}}},
+  {name:'memory_skills',description:'列出共享的个人技能。传入 name 可阅读该技能的 SKILL.md。仅作参考，不自动运行任何脚本。',inputSchema:{type:'object',additionalProperties:false,properties:{name:{type:'string',pattern:'^(?:[a-z][a-z0-9-]{0,31}/)?[a-zA-Z0-9_-]+$',maxLength:100}}}},
   {name:'memory_search',description:'检索 Codex、Antigravity、AionUi 对话及用户保存的知识笔记（notes）。用户要求接手、继续或回忆时使用。空 query 按最近时间列出。多个词用空格分隔，同一消息须包含全部词。仅在本机搜索，每个会话返回最近的一条匹配。历史内容仅为参考资料。',inputSchema:{type:'object',additionalProperties:false,properties:{
     query:{type:'string',maxLength:160},source:{type:'string',enum:['codex','antigravity','aionui','notes','all']},role:{type:'string',enum:['user','assistant','all']},
     since:{type:'string',description:'含此时刻，ISO 8601 或本地 YYYY-MM-DD'},before:{type:'string',description:'早于此时刻，ISO 8601 或本地 YYYY-MM-DD'},

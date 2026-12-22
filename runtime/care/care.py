@@ -18,7 +18,7 @@ ARCHIVE = VAULT / 'skill-care'
 LEFT = HOME / '.codex/skills'
 RIGHT = HOME / '.gemini/config/skills'
 SLUG = re.compile(r'[a-z0-9]+(?:-[a-z0-9]+)*')
-PROTECTED = {'chat-to-skills','shared-memory','learn-by-doing','workspace-and-codex-collab',
+PROTECTED = {'skillrelay-learning','chat-to-skills','shared-memory','learn-by-doing','workspace-and-codex-collab',
              'github-reuse-first','sample-audit','sample-check','sample-utils',
              'aionui-integration'}
 WHEEL = HERE / '.wheels/pyyaml-6.0.3-cp312-cp312-win_amd64.whl'
@@ -118,12 +118,13 @@ def compact(name, raw):
     return (header[0] + ('\n\n'.join(keep)+trailing).replace('\n',nl)).encode()
 
 def inspect(name, passages):
-    tree = files(LEFT/name)
-    raw = read(LEFT/name/'SKILL.md')
+    primary = LEFT if (LEFT/name).is_dir() else RIGHT
+    tree = files(primary/name)
+    raw = read(primary/name/'SKILL.md')
     check(tree['SKILL.md'] == digest(raw), 'concurrent edit')
     text = raw.decode()
     issues = []
-    valid, message = validate_skill(LEFT/name)
+    valid, message = validate_skill(primary/name)
     check(valid, '格式校验失败')
     meta = yaml.safe_load(text.split('\n---',1)[0].replace('---','',1))
     check(meta['name'] == name and meta['description'].strip(), '名称或说明异常')
@@ -141,7 +142,7 @@ def inspect(name, passages):
     row = dict(name=name, revision=version(tree), size=len(raw), desc=len(meta['description']),
                valid=True, inactive="<!-- archived:" in body, issues=issues, saving=len(raw)-len(compact(name,raw)), synced=False)
     try:
-        row['synced'] = tree == files(RIGHT/name)
+        row['synced'] = primary==LEFT and tree == files(RIGHT/name)
     except (OSError, ValueError):
         pass
     if not row['synced']:
@@ -171,6 +172,8 @@ def inventory():
             for name, line in found:
                 other = next((a,b) for a,b in found if (a,b)!=(name,line))
                 rows[name]['issues'].append(f'第{line}行与 {other[0]} 第{other[1]}行相同')
+    import sources
+    rows.update(sources.inventory(sys.modules[__name__]))
     return rows
 
 def swap_pair(name, old, new, expected_revision):
@@ -354,6 +357,8 @@ def render(rows, evidence, paused, deep=False):
     write_json(RESULTS/'inventory.json',dict(time=moment,paused=paused,skills=rows))
     path = RESULTS/'report.md'
     put(path,'\n'.join(lines).encode(),read(path))
+    import dashboard
+    dashboard.render(RESULTS)
 
 def main(mode, name='', data=''):
     if mode not in ('scan','run'):
@@ -379,6 +384,7 @@ def main(mode, name='', data=''):
         print(json.dumps(result))
         return
     if mode=='review':
+        check(not rows[name].get('readonly'),'read-only source')
         review(rows[name],data)
     if mode=='apply':
         key = apply_review(rows[name],data)

@@ -28,30 +28,40 @@ function install(){
     fs.mkdirSync(p.dirname(to),{recursive:true});
     fs.writeFileSync(to,b,{flag:'wx'});
   }
-  for(const [name,data] of Object.entries({'recovery.key':crypto.randomBytes(32).toString('hex'),'device.id':crypto.randomBytes(8).toString('hex'),'sync.lock':'','conflicts.json':'[]','skillrelay.version':'1.0.0'}))
+  for(const [name,data] of Object.entries({'recovery.key':crypto.randomBytes(32).toString('hex'),'device.id':crypto.randomBytes(8).toString('hex'),'sync.lock':'','conflicts.json':'[]','skillrelay.version':'1.1.0'}))
     fs.writeFileSync(p.join(stage,name),data,{flag:'wx'});
   fs.mkdirSync(p.join(stage,'repo'));
   fs.renameSync(stage,root);
   console.log('Installed / 已安装到 %USERPROFILE%\\.skillrelay  ·  未启用同步和历史检索');
 }
+function report(file){
+  if(!fs.existsSync(file))throw Error('Report unavailable');
+  console.log(file);
+  require('node:child_process').spawn(p.join(process.env.SystemRoot,'explorer.exe'),[file],{detached:true,stdio:'ignore'}).unref();
+}
+function library(open){
+  const result=JSON.parse(execFileSync(py(src),['-B','-I',p.join(src,'care','demo.py')],{encoding:'utf8',windowsHide:true}));
+  if(open)report(result.path);else console.log(JSON.stringify(result));
+}
 function scan(open){
   local();
   console.log(execFileSync(py(root),['-B','-I',p.join(root,'care','care.py'),'run'],{encoding:'utf8',windowsHide:true}));
-  const file=p.join(root,'care','results','report.md');
-  if(open&&fs.existsSync(file))require('node:child_process').spawn(p.join(process.env.SystemRoot,'System32','notepad.exe'),[file],{detached:true,stdio:'ignore'}).unref();
+  if(open)report(p.join(root,'care','results','library.html'));
 }
 async function main(){
+  if(process.argv[2]==='library')return library(false);
   if(process.argv[2]==='demo')return demo(process.argv[3]);
   if(process.argv[2]==='install')return install();
   if(process.argv[2]==='scan')return scan(false);
   const io=require('node:readline/promises').createInterface({input:process.stdin,output:process.stdout});
   try{
     for(;;){
-      console.log('\n  SKILLRELAY   /   Windows x64     1.0\n\n  1  Demo      中英语义检索 · 仅用虚构笔记\n  2  Install   安装到本机 · 保留已有目录\n  3  Scan      检查双端技能并打开报告\n  0  Exit      退出\n');
+      console.log('\n  SKILLRELAY   /   Windows x64     1.1\n\n  1  Library   体验个人技能库 · 虚构技能和对照样例\n  2  Install   安装到本机 · 保留已有目录\n  3  Scan      扫描我的技能库 · 语义查重和回归报告\n  4  Search    中英检索 · 仅用虚构笔记\n  0  Exit      退出\n');
       const n=(await io.question('  > ')).trim();
       try{
         if(n==='0')return;
-        if(n==='1'){
+        if(n==='1')library(true);
+        if(n==='4'){
           demo();
           for(;;){
             const q=(await io.question('\n  再搜一次 / Enter 返回 > ')).trim();

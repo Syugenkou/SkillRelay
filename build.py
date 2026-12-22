@@ -31,14 +31,15 @@ with ZipFile(art,'w',ZIP_DEFLATED,compresslevel=3) as z:
         with ZipFile(archive) as src:
             for f in src.namelist():
                 if not f.endswith('/'):add('care/python/'+f,src.read(f))
-    for fn in ('launcher.cjs','Start.cmd','README.md','NOTICE.md','docs/integration.md','docs/maintenance.md','docs/learning.md','cloud/README.md'):
+    for fn in ('launcher.cjs','Start.cmd','README.md','NOTICE.md','LICENSE','docs/sources.md','docs/walkthrough.md','docs/cover.jpg','docs/01.jpg','docs/02.jpg','docs/03.jpg','docs/04.jpg','docs/integration.md','docs/maintenance.md','docs/learning.md','cloud/README.md'):
         z.write(root/fn,fn)
     for f in """vault.cjs memory.cjs local-sync.ps1 schedule.ps1 bridge/bridge.cjs bridge/router.cjs
-        care/assessment.json care/care.ps1 care/care.py care/curation.py care/guard.cjs care/history.cjs
+        care/sources.py care/dashboard.py care/demo.py care/assessment.json care/care.ps1 care/care.py care/curation.py care/guard.cjs care/history.cjs
         care/semantics.py care/weekly.ps1 care/vendor/quick_validate.py care/vendor/license.txt care/vendor/NOTICE.txt
         codex-app-server-mcp/launch.mjs codex-app-server-mcp/LICENSE codex-app-server-mcp/package-lock.json
         codex-app-server-mcp/package.json codex-app-server-mcp/server.mjs codex-app-server-mcp/lib/codex-bridge.mjs
-        learning/learn.cjs learning/learn.ps1""".split():add(f,(root/'runtime'/f).read_bytes())
+        learning/SKILL.md learning/learn.cjs learning/learn.ps1""".split():add(f,(root/'runtime'/f).read_bytes())
+    add('learning/learning.md',(root/'docs/learning.md').read_bytes())
     for fn in ('cloud/sync.ps1','cloud/merge.cjs'):add(fn,(root/fn).read_bytes())
     with ZipFile(fetch(node+'.zip','https://nodejs.org/dist/v24.24.0/'+node+'.zip','97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc')) as src:
         add('node.exe',src.read(node+'/node.exe'))

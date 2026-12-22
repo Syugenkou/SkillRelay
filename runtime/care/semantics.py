@@ -42,13 +42,21 @@ def risk(t):
     return bool(re.search(r"禁止|别改|不要|不可|切勿|只允许|不许|不要|禁止|只读|不可|不得|不允许|严禁|从不|勿|never|don't|cannot|without|avoid|do not|must not|read.only",t,re.I))
 
 def passages(c,rows):
+    import sources
+    extra=sources.roots(c)
     docs=[]
     for name,row in rows.items():
-        if not row['valid'] or not row['synced'] or row.get('inactive'):continue
-        tree=c.files(c.LEFT/name)
-        if c.version(tree)!=row['revision']:continue
+        if not row['valid'] or row.get('inactive'):continue
+        if row.get('readonly'):
+            alias,skill=name.split('/')
+            folder=extra[alias][0]/skill
+            tree={'SKILL.md':row['revision']}
+        else:
+            folder=c.LEFT/name if (c.LEFT/name/'SKILL.md').exists() else c.RIGHT/name
+            tree=c.files(folder)
+            if c.version(tree)!=row['revision']:continue
         for path in ['SKILL.md']+sorted(x for x in tree if x.startswith('references/') and x.endswith('.md'))[:32]:
-            data=c.read(c.LEFT/name/path)
+            data=c.read(folder/path)
             if c.digest(data)!=tree[path] or len(data)>200000:continue
             fence=False
             count=0
@@ -57,7 +65,7 @@ def passages(c,rows):
                 if fence or line.startswith(('#','|','<!--','name:')):continue
                 t=re.sub(r'\]\([^)]*\)|https?://\S+|[A-Za-z]:[\\/]\S+',' ',line)
                 t=re.sub(r'^description:|^\s*(?:\d+[.)]|[-*])\s+','',t).strip()
-                if len(t)<14:continue
+                if len(t)<(6 if re.search(r"[\u4e00-\u9fff]",t) else 14):continue
                 docs.append((name,path,n,t))
                 if len(docs)>=2500:return docs
                 count+=1
@@ -72,7 +80,7 @@ def analyze(c,rows):
         vec=encode([d[3] for d in docs])
         for i,(a,p,m,x) in enumerate(docs):
             scores=vec[:i]@vec[i]
-            for j in np.flatnonzero(scores>=0.82)[-30:]:
+            for j in np.flatnonzero(scores>=0.77)[-30:]:
                 b,q,n,y=docs[j]
                 if a==b and p==q and m==n:continue
                 found.append(dict(left=f'{a}/{p}#L{m}',right=f'{b}/{q}#L{n}',similarity=round(float(scores[j]),4),
