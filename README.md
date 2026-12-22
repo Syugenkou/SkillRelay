@@ -1,8 +1,10 @@
 # SkillRelay
 
-**多来源个人技能库 · 自动评估 · 中英语义查重 · 可撤回精简**
+**个人 AI 技能库 · 双向同步 · 自动评估 · 中英语义查重 · 可撤回精简**
 
-个人技能库越大，越难判断哪些方法重复、哪些限制不能丢。SkillRelay 把分散在工具和项目中的技能整理成一份本地清单，标出意思接近的段落，用同一道任务检验精简前后的变化。
+同一条技能在几个工具里各存一份。一个版本补上了“导出前保留原图”，另一个还在覆盖原件。SkillRelay 把分散的技能列在一起，支持双向同步，并用同一道任务检验精简后有没有丢掉重要的规则。
+
+[English guide](docs/english.md)　·　[双向同步示例](docs/walkthrough.md#sync)
 
 [Windows x64 离线包](https://github.com/Syugenkou/SkillRelay/releases/latest/download/SkillRelay-Windows-x64.zip)　·　[图文教程](https://github.com/Syugenkou/SkillRelay/blob/main/docs/walkthrough.md)　·　[添加更多来源](docs/sources.md)　·　[设计参考和依赖](NOTICE.md)　·　[商用授权](LICENSE)
 
@@ -21,6 +23,7 @@
 ## 技能生命周期
 
 - **候选** · [在两次独立会话验证后再确认写入](docs/learning.md)。先查已有技能，避免同一经验变成多条规则。
+- **同步** · [运行本机双向同步](docs/integration.md#先同步本机技能)时，Codex 和 Antigravity 之间单侧更新会传到另一端。同一文件两端修改有冲突时保留两份，文件名写入 `conflicts.json`。其他来源只读。
 - **评估** · [启用每周评估和协作桥](docs/integration.md)。比较停用、原版、精简候选的逐项表现，记录失效引用、语义重复和回归。语义接近只提供检查线索。
 - **精简** · [查看复核、结构整理和撤回](docs/maintenance.md)。内置联审使用 Codex 与 Antigravity。指定专家缺席、意见不一致或验收退步时保留原文。通过后自动改动只限相邻原样重复普通段落和冗余空行。合并、拆分、归档先预览再确认。
 - **迁移** · [可选私库加密同步](cloud/README.md)。另建个人数据私库，恢复密钥分开保存。原机的撤回备份不会随技能同步。
