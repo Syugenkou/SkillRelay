@@ -2,6 +2,20 @@
 const fs=require('node:fs'),p=require('node:path'),os=require('node:os'),crypto=require('node:crypto');
 const {execFileSync}=require('node:child_process');
 const root=p.join(os.homedir(),'.skillrelay'),src=p.join(__dirname,'runtime');
+const current='1.2.0';
+const relay=['sync.cjs','portable.cjs','proposals.cjs','cloud.cjs','setup.ps1','run.ps1','STARTUP.md'].map(x=>'relay/'+x);
+const manifest=()=>JSON.parse(fs.readFileSync(p.join(__dirname,'files.json'),'utf8'));
+const digest=b=>crypto.createHash('sha256').update(b).digest('hex');
+function regular(file){
+  const stat=fs.lstatSync(file,{throwIfNoEntry:false});
+  if(stat&&(!stat.isFile()||stat.isSymbolicLink()||stat.nlink!==1))throw Error('Unsafe file in installation');
+  return !!stat;
+}
+function folder(path){
+  const stat=fs.lstatSync(path,{throwIfNoEntry:false});
+  if(stat&&(!stat.isDirectory()||stat.isSymbolicLink()))throw Error('Unsafe directory in installation');
+  return !!stat;
+}
 const py=base=>p.join(base,'care','python','python.exe');
 const local=()=>{if(!fs.existsSync(p.join(root,'skillrelay.version')))throw Error('Install SkillRelay first.');};
 function demo(query='恢复项目设置'){
@@ -15,27 +29,27 @@ function demo(query='恢复项目设置'){
 }
 function upgrade(){
   const mark=p.join(root,'skillrelay.version');
-  if(fs.lstatSync(root).isSymbolicLink()||fs.lstatSync(mark).isSymbolicLink())throw Error('Linked installation');
+  if(!folder(root)||!regular(mark))throw Error('Invalid installation');
   const version=fs.readFileSync(mark,'utf8').trim();
-  if(version==='1.1.0')return;
-  if(version!=='1.0.0')throw Error('Unknown installation');
+  if(version===current)return;
+  if(!['1.0.0','1.1.0'].includes(version))throw Error('Unknown installation');
   const old={'care/semantics.py':'0592e6f0a6d88890668ba252b763f3b086d0546267ff87f84db0628081adee11',
     'memory.cjs':'422a9af2fc17a88096b079f44989130769042a78c2b64246a98f1f6058777f7b',
     'care/care.py':'f298afe9bc0c6dacd8662b57ae80b0e15e3239d9de826339ef79e1bca8238212'};
-  const files=JSON.parse(fs.readFileSync(p.join(__dirname,'files.json'),'utf8'));
-  const digest=b=>crypto.createHash('sha256').update(b).digest('hex');
+  const files=manifest();
+  const legacy=version==='1.0.0'?['care/dashboard.py','care/sources.py','care/demo.py','learning/SKILL.md','learning/learning.md','auto.ps1',...Object.keys(old)]:[];
   const plan=[];
-  for(const name of ['care/dashboard.py','care/sources.py','care/demo.py','learning/SKILL.md','learning/learning.md','auto.ps1',...Object.keys(old)]){
+  for(const name of [...legacy,...relay]){
     const dest=p.join(root,name),data=fs.readFileSync(p.join(src,name));
-    if(fs.lstatSync(p.dirname(dest)).isSymbolicLink()||digest(data)!==files[name])throw Error('Invalid upgrade payload');
-    const stat=fs.lstatSync(dest,{throwIfNoEntry:false});
-    if(stat&&(stat.isSymbolicLink()||stat.nlink!==1))throw Error('Linked file');
-    const before=stat?digest(fs.readFileSync(dest)):null;
+    const exists=folder(p.dirname(dest));
+    if((!exists&&!relay.includes(name))||digest(data)!==files[name])throw Error('Invalid upgrade payload');
+    const before=exists&&regular(dest)?digest(fs.readFileSync(dest)):null;
     if(before===files[name])continue;
     if(before!==(old[name]||null))throw Error('Local changes retained: '+name);
     plan.push({dest,data,before});
   }
-  const backup=fs.mkdtempSync(p.join(root,'before-1.1-'));
+  const backup=fs.mkdtempSync(p.join(root,'before-'+current+'-'));
+  if(!folder(p.join(root,'relay')))fs.mkdirSync(p.join(root,'relay'));
   for(const {dest,data,before} of plan){
     if(!before){fs.writeFileSync(dest,data,{flag:'wx'});continue;}
     const file=p.join(backup,p.basename(dest));
@@ -44,7 +58,9 @@ function upgrade(){
     fs.writeFileSync(file+'.new',data,{flag:'wx'});
     fs.renameSync(file+'.new',dest);
   }
-  fs.writeFileSync(mark,'1.1.0');
+  const updated=p.join(backup,'new.version');
+  fs.writeFileSync(updated,current,{flag:'wx'});
+  fs.renameSync(updated,mark);
 }
 function install(){
   if(fs.existsSync(root)){local();upgrade();console.log('Existing installation retained. 已保留原目录。');return;}
@@ -52,20 +68,39 @@ function install(){
   fs.mkdirSync(stage,{recursive:false});
   const sid=execFileSync(p.join(process.env.SystemRoot,'System32','whoami.exe'),['/user','/fo','csv','/nh'],{encoding:'utf8'}).match(/S-1-[\d-]+/)[0];
   execFileSync(p.join(process.env.SystemRoot,'System32','icacls.exe'),[stage,'/inheritance:r','/grant:r','*'+sid+':(OI)(CI)F','*S-1-5-18:(OI)(CI)F'],{windowsHide:true});
-  const files=JSON.parse(fs.readFileSync(p.join(__dirname,'files.json'),'utf8'));
+  const files=manifest();
+  if(!relay.every(name=>files[name]))throw Error('Incomplete cloud payload');
   for(const [file,hash] of Object.entries(files)){
     if(!/^[\w./+@ -]+$/.test(file)||file.split('/').some(x=>!x||x==='..'||x==='.'))throw Error('Unexpected path');
     const b=fs.readFileSync(p.join(src,file));
-    if(crypto.createHash('sha256').update(b).digest('hex')!==hash)throw Error('Changed file: '+file);
+    if(digest(b)!==hash)throw Error('Changed file: '+file);
     const to=p.join(stage,file);
     fs.mkdirSync(p.dirname(to),{recursive:true});
     fs.writeFileSync(to,b,{flag:'wx'});
   }
-  for(const [name,data] of Object.entries({'recovery.key':crypto.randomBytes(32).toString('hex'),'device.id':crypto.randomBytes(8).toString('hex'),'sync.lock':'','conflicts.json':'[]','skillrelay.version':'1.1.0'}))
+  for(const [name,data] of Object.entries({'recovery.key':crypto.randomBytes(32).toString('hex'),'device.id':crypto.randomBytes(8).toString('hex'),'sync.lock':'','conflicts.json':'[]','skillrelay.version':current}))
     fs.writeFileSync(p.join(stage,name),data,{flag:'wx'});
   fs.mkdirSync(p.join(stage,'repo'));
   fs.renameSync(stage,root);
   console.log('Installed / 已安装到 %USERPROFILE%\\.skillrelay  ·  未启用同步和历史检索');
+}
+function cloud(args){
+  const [repository]=args;
+  if(args.length>1||(args.length&&(!/^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9][a-z0-9_.-]{0,95}$/i.test(repository)||repository.endsWith('.'))))
+    throw Error('Expected a GitHub owner/repository');
+  install();
+  const files=manifest();
+  if(!folder(p.join(root,'relay')))throw Error('Missing cloud module');
+  for(const name of relay){
+    const path=p.join(root,name);
+    if(!regular(path)||digest(fs.readFileSync(path))!==files[name])throw Error('Missing or modified: '+name);
+  }
+  try{
+    execFileSync('pwsh.exe',['-NoProfile','-File',p.join(root,'relay','setup.ps1'),...(repository?['-Repository',repository]:[])],
+      {cwd:root,stdio:'inherit'});
+  }catch(e){
+    throw Error(e.code==='ENOENT'?'PowerShell 7 required. See docs/cloud.md':'Cloud setup incomplete. See docs/cloud.md');
+  }
 }
 function report(file){
   if(!fs.existsSync(file))throw Error('Report unavailable');
@@ -107,6 +142,7 @@ try{
   if(arg==='library')library(false);
   else if(arg==='demo')demo(process.argv[3]);
   else if(arg==='install')install();
+  else if(arg==='cloud')cloud(process.argv.slice(3));
   else if(arg==='scan')scan(false);
   else if(arg==='test-auto')automatic(true);
   else if(!arg)automatic(false);

@@ -6,6 +6,8 @@ One copy of an image export skill saves the original. Another overwrites it. Ski
 
 ## Start on Windows
 
+For optional [Codex Cloud sync](cloud.md), review your skills first. Double-click **Cloud.cmd** with GitHub credentials already configured in Git and PowerShell 7.2+ installed. The relay stores portable Markdown as plaintext in a dedicated private GitHub repository. Attach it only to your own environment and configure the [startup skill](../runtime/relay/STARTUP.md). Windows syncs every ten minutes while signed in. Cloud tasks sync at startup and closeout under these instructions. A cloud learning candidate still needs independent local verification.
+
 Extract the complete Windows x64 ZIP to a writable folder and double-click **Start.cmd**. The GitHub source archives omit the runtime. The installer creates `%USERPROFILE%\.skillrelay`, discovers common skill folders, and opens a local report. If it finds no skills, it opens a separate example library. The screenshots below are illustrations with fictional data. The current report uses Chinese labels.
 
 The launcher attempts to schedule a local scan on Fridays at 14:00 while you are signed in. The scan compares English and Chinese passages on your computer. It reads skills without editing them or calling a cloud model. To refresh the report, run **Start.cmd** again.

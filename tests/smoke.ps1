@@ -19,6 +19,7 @@ $node="$base/runtime/node.exe"
 $cli="$base/launcher.cjs"
 $vault="$HOME/.skillrelay"
 if((& $node -p "require('os').homedir()") -ne $HOME){throw 'Incorrect user directory'}
+if(!(Test-Path "$base/Cloud.cmd") -or !(Test-Path "$base/docs/cloud.md")){throw 'Missing cloud setup or guide'}
 $library=& $node $cli library|ConvertFrom-Json
 if($LASTEXITCODE -or !$library.valid -or !$library.saving -or !$library.matches -or !([IO.File]::ReadAllText($library.path).Contains('教学演示')) -or (Test-Path $vault)){throw 'Library demo failed'}
 $result=& $node $cli demo
@@ -28,6 +29,10 @@ $other=& $node $cli demo '写一份简报'
 if($LASTEXITCODE -or $other[2] -notmatch 'Write a newsletter'){throw 'Reordering failed'}
 & $node $cli test-auto
 if($LASTEXITCODE){throw 'Automatic startup failed'}
+if([IO.File]::ReadAllText("$vault/skillrelay.version") -ne '1.2.0'){throw 'Unexpected package version'}
+foreach($file in 'sync.cjs','portable.cjs','proposals.cjs','cloud.cjs','setup.ps1','run.ps1','STARTUP.md'){
+    if((Get-FileHash "$vault/relay/$file").Hash -ne (Get-FileHash "$base/runtime/relay/$file").Hash){throw "Invalid relay payload: $file"}
+}
 $hash=(Get-FileHash "$vault/recovery.key").Hash
 & $node $cli install
 if($LASTEXITCODE -or $hash -ne (Get-FileHash "$vault/recovery.key").Hash){throw 'Key changed'}
