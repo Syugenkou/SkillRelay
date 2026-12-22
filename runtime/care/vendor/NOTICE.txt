@@ -1,0 +1,7 @@
+Multilingual MiniLM sentence embeddings
+https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+ONNX conversion by Xenova. Unmodified model_quantized.onnx (renamed multi.onnx) and tokenizer.json from
+https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2/tree/2c4055b12046f11709e9df2c122e59ffbdc2f900
+Apache License 2.0. See license.txt.
+Hugging Face Tokenizers 1.0.0 https://github.com/huggingface/tokenizers (Apache License 2.0, see license.txt).
+NumPy and ONNX Runtime include their respective license and third-party notices in the extracted distribution.

@@ -1,0 +1,64 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "skill": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "string"
+    },
+    "expert": {
+      "type": "string"
+    },
+    "peer": {
+      "type": "string"
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "hold",
+        "approve"
+      ]
+    },
+    "case": {
+      "type": "string"
+    },
+    "on": {
+      "type": "integer"
+    },
+    "off": {
+      "type": "integer"
+    },
+    "total": {
+      "type": "integer"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "originalChecks": {
+      "type": "string"
+    },
+    "baselineChecks": {
+      "type": "string"
+    },
+    "candidateChecks": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "skill",
+    "revision",
+    "expert",
+    "peer",
+    "decision",
+    "case",
+    "on",
+    "off",
+    "total",
+    "summary",
+    "originalChecks",
+    "baselineChecks",
+    "candidateChecks"
+  ]
+}

@@ -1,0 +1,14 @@
+/dist/
+/cache/
+node_modules/
+__pycache__/
+*.bin
+*.key
+*.log
+*.jsonl
+*.zip
+*.exe
+.env*
+results/
+.skillrelay/
+**/cloud/test-*/
