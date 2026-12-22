@@ -1,6 +1,6 @@
 # 用一个示例技能库走完一次评估
 
-从 [Windows x64 发布页](https://github.com/Syugenkou/SkillRelay/releases/latest) 下载完整的 ZIP，解压后双击 Start.cmd。按 **1** 打开本地示例库。示例使用临时目录，不连接真实助手。下图为操作原理示意，实际报告以本机 HTML 为准。
+从 [Windows x64 发布页](https://github.com/Syugenkou/SkillRelay/releases/latest) 下载完整的 ZIP，解压后双击 Start.cmd。SkillRelay 自动安装并发现本机的技能目录，随后打开报告。没有技能时会自动打开临时示例库。已有技能的用户可从解压目录运行 `runtime\\node.exe launcher.cjs library` 生成独立示例，浏览器打开返回的 path 即可。下图为操作原理示意，实际报告以本机 HTML 为准。
 
 ## 1　从一次成功到可复用的技能
 
@@ -28,7 +28,7 @@
 
 ## 5　接入实际技能
 
-按 **2** 在本机安装，按 **3** 扫描真实技能。报告在 `%USERPROFILE%\.skillrelay\care\results\library.html`。可从三种范围开始。
+每次启动都会重新扫描，示例和真实报告互相隔离。报告在 `%USERPROFILE%\.skillrelay\care\results\library.html`。可从三种范围开始。
 
 - 只需清单和语义查重时，按[来源配置](sources.md)添加本地目录，无需登录模型。
 - 需要学习、双向同步或评估时，先备份现有技能。再读[学习指南](learning.md)、[协作桥和周任务](integration.md)、[维护与撤回](maintenance.md)。
@@ -36,6 +36,6 @@
 
 ## 可选 · 用中文找英文记录
 
-主菜单 **4** 进入虚构笔记测试。输入「恢复项目设置」，再输入「写一份简报」，观察英文结果排序。真实历史检索需要先接入记忆服务。查到的历史只可作参考，不构成新的执行授权。
+在解压目录用 PowerShell 运行 `./runtime/node.exe launcher.cjs demo 恢复项目设置`，再把问题换成「写一份简报」，观察英文结果排序。真实历史检索需要先接入记忆服务。查到的历史只可作参考，不构成新的执行授权。
 
-退出用 0。卸载前先停用已注册的周任务、移除 MCP 条目，并另存需要保留的记录和密钥。移除程序不会自动恢复曾写入客户端的技能。
+关闭报告页即可。卸载前先停用已注册的周任务、移除 MCP 条目，并另存需要保留的记录和密钥。移除程序不会自动恢复曾写入客户端的技能。

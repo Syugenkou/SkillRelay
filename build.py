@@ -33,7 +33,7 @@ with ZipFile(art,'w',ZIP_DEFLATED,compresslevel=3) as z:
                 if not f.endswith('/'):add('care/python/'+f,src.read(f))
     for fn in ('launcher.cjs','Start.cmd','README.md','NOTICE.md','LICENSE','docs/sources.md','docs/walkthrough.md','docs/cover.jpg','docs/01.jpg','docs/02.jpg','docs/03.jpg','docs/04.jpg','docs/integration.md','docs/maintenance.md','docs/learning.md','cloud/README.md'):
         z.write(root/fn,fn)
-    for f in """vault.cjs memory.cjs local-sync.ps1 schedule.ps1 bridge/bridge.cjs bridge/router.cjs
+    for f in """vault.cjs auto.ps1 memory.cjs local-sync.ps1 schedule.ps1 bridge/bridge.cjs bridge/router.cjs
         care/sources.py care/dashboard.py care/demo.py care/assessment.json care/care.ps1 care/care.py care/curation.py care/guard.cjs care/history.cjs
         care/semantics.py care/weekly.ps1 care/vendor/quick_validate.py care/vendor/license.txt care/vendor/NOTICE.txt
         codex-app-server-mcp/launch.mjs codex-app-server-mcp/LICENSE codex-app-server-mcp/package-lock.json

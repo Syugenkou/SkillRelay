@@ -49,6 +49,7 @@ def passages(c,rows):
         if not row['valid'] or row.get('inactive'):continue
         if row.get('readonly'):
             alias,skill=name.split('/')
+            if alias not in extra:continue
             folder=extra[alias][0]/skill
             tree={'SKILL.md':row['revision']}
         else:
@@ -56,7 +57,9 @@ def passages(c,rows):
             tree=c.files(folder)
             if c.version(tree)!=row['revision']:continue
         for path in ['SKILL.md']+sorted(x for x in tree if x.startswith('references/') and x.endswith('.md'))[:32]:
-            data=c.read(folder/path)
+            try:data=c.read(folder/path)
+            except (ValueError,OSError):continue
+            if data is None:continue
             if c.digest(data)!=tree[path] or len(data)>200000:continue
             fence=False
             count=0

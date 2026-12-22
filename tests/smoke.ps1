@@ -26,8 +26,8 @@ $result
 if($LASTEXITCODE -or $result[2] -notmatch 'Restore the previous' -or (Test-Path $vault)){throw 'Demo failed'}
 $other=& $node $cli demo '写一份简报'
 if($LASTEXITCODE -or $other[2] -notmatch 'Write a newsletter'){throw 'Reordering failed'}
-& $node $cli install
-if($LASTEXITCODE){throw 'Install failed'}
+& $node $cli test-auto
+if($LASTEXITCODE){throw 'Automatic startup failed'}
 $hash=(Get-FileHash "$vault/recovery.key").Hash
 & $node $cli install
 if($LASTEXITCODE -or $hash -ne (Get-FileHash "$vault/recovery.key").Hash){throw 'Key changed'}
@@ -38,10 +38,12 @@ $dir="$HOME/.codex/skills/image-export"
 [IO.File]::WriteAllText("$dir/SKILL.md","---\nname: image-export\ndescription: Export a copy\n---\n\nKeep the original file.\n".Replace('\n',[Environment]::NewLine))
 & "$vault/local-sync.ps1"
 if(!(Test-Path "$HOME/.gemini/config/skills/image-export/SKILL.md")){throw 'Missing peer'}
-$stats=& $node $cli scan|ConvertFrom-Json
+$stats=(& $node $cli scan|Out-String|ConvertFrom-Json)
 if($LASTEXITCODE -or $stats.valid -ne 1 -or $stats.synced -ne 1){throw 'Skill scan failed'}
 & $node -e "const m=require(process.argv[1]);m.saveNote('June','Hold images 07 and 12 until approved.');m.run('memory_semantic',{query:'哪两张图还在等确认？'}).then(async r=>{let h=r.hits[0];if(h.text||h.source!=='notes')throw Error('metadata');const c=await m.run('memory_context',{thread:h.thread,index:h.index});if(!JSON.stringify(c).includes('07 and 12'))throw Error('context')})" "$vault/memory.cjs"
 if($LASTEXITCODE){throw 'Memory failed'}
+[void][IO.Directory]::CreateDirectory("$HOME/.claude/skills/image-export")
+Copy-Item "$dir/SKILL.md" "$HOME/.claude/skills/image-export/SKILL.md"
 $sources=@()
 foreach($alias in 'project','editor'){
     $folder=Join-Path $HOME $alias
@@ -50,9 +52,9 @@ foreach($alias in 'project','editor'){
     $sources+=@{name=$alias;path=$folder;shareWithMcp=($alias -eq 'editor')}
 }
 $sources|ConvertTo-Json|Set-Content "$vault/sources.json" -Encoding utf8
-$stats=& $node $cli scan|ConvertFrom-Json
-if($LASTEXITCODE -or $stats.count -ne 3 -or $stats.synced -ne 1 -or $stats.valid -ne 3){throw 'Multi-source scan failed'}
-& $node -e "require(process.argv[1]).run('memory_skills',{}).then(r=>{if(!r.names.includes('editor/image-export')||r.names.includes('project/image-export'))throw Error('Sharing failed')})" "$vault/memory.cjs"
+$stats=(& $node $cli scan|Out-String|ConvertFrom-Json)
+if($LASTEXITCODE -or $stats.count -ne 4 -or $stats.synced -ne 1 -or $stats.valid -ne 4){throw 'Multi-source scan failed'}
+& $node -e "require(process.argv[1]).run('memory_skills',{}).then(r=>{if(!r.names.includes('editor/image-export')||r.names.includes('project/image-export')||r.names.includes('claude/image-export'))throw Error('Sharing failed')})" "$vault/memory.cjs"
 if($LASTEXITCODE){throw 'MCP source isolation failed'}
 [IO.File]::WriteAllText("$vault/sources.json",'[]')
 Copy-Item "$PSScriptRoot/test_care.py" "$vault/care/test_care.py"
